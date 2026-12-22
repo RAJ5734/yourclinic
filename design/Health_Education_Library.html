@@ -1,0 +1,310 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Education Library — SS Clinic Care</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="4f896094a1082245===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#00355F',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#0F4C81',
+        'on-primary-container': '#D2E4FF',
+        'secondary': '#006A61',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#86F2E4',
+        'on-secondary-container': '#003732',
+        'tertiary': '#6F0006',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#FFDAD6',
+        'on-tertiary-container': '#690005',
+        'error': '#BF0715',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000B',
+        'warning': '#904D00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC3',
+        'on-warning-container': '#2F1500',
+        'whatsapp': '#006E2D',
+        'on-whatsapp': '#FFFFFF',
+        'whatsapp-container': '#C5FFC8',
+        'on-whatsapp-container': '#002109',
+        'background': '#F8F9FF',
+        'on-background': '#0B1C30',
+        'surface': '#F8F9FF',
+        'surface-dim': '#CBDBF5',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#EFF4FF',
+        'surface-container': '#E5EEFF',
+        'surface-container-high': '#DCE9FF',
+        'surface-container-highest': '#D3E4FE',
+        'on-surface': '#0B1C30',
+        'surface-variant': '#DEE2ED',
+        'on-surface-variant': '#42474F',
+        'outline': '#727780',
+        'outline-variant': '#C2C7D1',
+        'inverse-surface': '#213145',
+        'inverse-on-surface': '#EAF1FF',
+        'inverse-primary': '#A0C9FF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="w-full max-w-[430px] mx-auto min-h-screen bg-surface flex flex-col">
+
+    <!-- Top App Header (Shell Parity) -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant/40 px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrB_TKAy151-TkdncqHQteW7Vl0eliTlCl_V_3wlWLSkSq-NEeI7mgeOFRaAyaF4-yllmvhZDZLa7p5bK940npzwtmlpGkmh8GaJeRFYvBkHNcPx2JdPrURu8QBjlcCgE0QPVKgtxf31J71IGtSifVDzuTxs-D-qa4FkCyrruIM4YNnO_yA-jHHLPOunbi8RmM61_Y6tO3eNGf9kJg_9nb7aE3RADyG8q8ApIjdDZRbVmtTCRcpZ36Yw3A" alt="SS Clinic Logo" class="w-10 h-10 rounded-full object-cover border border-outline-variant/50 shrink-0" data-stitch-original-src="142073d7f182bdae===../../uploads/ss-clinic-logo-209b2b.jpg">
+        <div>
+          <h1 class="font-headline text-title-lg text-primary leading-tight" data-design-text-token="title-lg">Health Library</h1>
+          <p class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Trusted Guides by Dr. S. K. Yadav</p>
+        </div>
+      </div>
+      <a href="tel:+917300517682" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Call SS Clinic" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-primary hover:bg-surface-container transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">call</span>
+      </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Search Input -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+        <span class="sr-only">Search health videos</span>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+          <input id="video-search" type="search" placeholder="Search diabetes, thyroid, walking..." class="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant pl-10 pr-gutter-md py-gutter-sm font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-2 focus:ring-primary/20">
+        </div>
+      </label>
+
+      <!-- Topic Filter Chips -->
+      <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter videos by topic">
+        <button type="button" data-topic="all" class="topic-chip min-h-[40px] px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-md">All</button>
+        <button type="button" data-topic="diabetes" class="topic-chip min-h-[40px] px-gutter-md rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Diabetes</button>
+        <button type="button" data-topic="thyroid" class="topic-chip min-h-[40px] px-gutter-md rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Thyroid</button>
+        <button type="button" data-topic="lifestyle" class="topic-chip min-h-[40px] px-gutter-md rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Lifestyle</button>
+      </div>
+
+      <!-- Video Cards List -->
+      <section id="video-list" class="flex flex-col gap-gutter-lg">
+
+        <!-- Video 1: Diabetes -->
+        <article data-topic="diabetes" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="video-card bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm border border-outline-variant/40 flex flex-col">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC0DNF7aP49vd1-sU4uqU9epvRvAYSWOUjDpazxVjM-O11d_LUCqabb2HWu7FsvyxdiAH5cVeO5EpQ5FYFViSb9k5Yhrv5v7CoCyktomFmy96f5bP8GmXneLGGe5qSMCM7dcq5Vq90gKzRr1Fiqh6NN7Bx3pik8wrqMoFuHf4ob01F6O4BDBnpXWhBait4lOmr-DTw9S8ZNYv0Mu9FiDrj5Pbra-3dgU-SHPalqtnyD8nZRClkiStoktnBaz8U" alt="Balanced Indian meal plate and glucometer for diabetes management" class="w-full h-44 object-cover" data-stitch-original-src="617de7ce5ad88f26===../../images/video_diabetes_care.jpg">
+            <span class="absolute bottom-2 right-2 px-gutter-sm py-gutter-xs rounded-sm bg-inverse-surface text-inverse-on-surface font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">04:20</span>
+          </div>
+          <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Diabetes</span>
+              <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Hindi &amp; English</span>
+            </div>
+            <h2 class="font-headline text-title-lg text-on-surface text-balance" data-design-text-token="title-lg">Managing Fasting &amp; Post-Meal Blood Sugar</h2>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">Simple Indian meal portions and timing tips explained by Dr. Sudhir Kumar Yadav.</p>
+            <button type="button" onclick="openVideoModal(&#39;Managing Fasting &amp; Post-Meal Blood Sugar&#39;, &#39;04:20 • Diabetes Care&#39;)" class="mt-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-md bg-secondary text-on-secondary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-lg">Watch Video</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Video 2: Thyroid -->
+        <article data-topic="thyroid" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="video-card bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm border border-outline-variant/40 flex flex-col">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAJqLYzaWNVnthikdEe4zfhQ7Oq9XruZkPI5mhVfNxiPsO_Y-EnFfoQPpisTMsUvEzuyV-hexwHeqpzn4t-O0zTijUns-5wqmADaEozd1KemQ4STZcYAs0SuF1uqeajHATo9SI_MV2jUW9Gn7TJ6tRkBugNULcq5GxgwBV9PgXg9B3YZH8jNGPXS9CBNAfjbTq_kmwuWO_qkBXJBkoS2hpo5EAJ8WdhRWFK7CGX3sr6_eUJFNNHwsw732rQa6rw" alt="Thyroid wellness medical illustration" class="w-full h-44 object-cover" data-stitch-original-src="3658087239a8617b===../../images/video_thyroid_health.jpg">
+            <span class="absolute bottom-2 right-2 px-gutter-sm py-gutter-xs rounded-sm bg-inverse-surface text-inverse-on-surface font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">03:45</span>
+          </div>
+          <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Thyroid</span>
+              <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Hindi</span>
+            </div>
+            <h2 class="font-headline text-title-lg text-on-surface text-balance" data-design-text-token="title-lg">How &amp; When to Take Thyroid Tablets</h2>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">Why morning timing before tea or coffee matters for steady TSH levels.</p>
+            <button type="button" onclick="openVideoModal(&#39;How &amp; When to Take Thyroid Tablets&#39;, &#39;03:45 • Thyroid Care&#39;)" class="mt-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-md bg-secondary text-on-secondary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-lg">Watch Video</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Video 3: Lifestyle -->
+        <article data-topic="lifestyle" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="video-card bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm border border-outline-variant/40 flex flex-col">
+          <div class="relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCwP6zQyI9r76CAINT1kE6CP6QB9ovAh_si3r10iGUxl7mPwnDCWzLHRmjG1EoFJZJSoXVFCKG7S1_NIG2t6HGYXf09O2l23Y_EXZLz4Rr0vNX8mSMvB0fc-BlyHE96TY7EYGhK4vbVYvo-lowWM2yukUAzM9ouImUpnOwFwPCq7PXEH2c2VVyg2ORhfn9ombD-6-HEDy3eBRdXlEdW6HBknpaSGNIMcox6bV1FvChYXYs7W9JbSdDVKUH2jgU" alt="Senior couple walking in a sunlit park" class="w-full h-44 object-cover" data-stitch-original-src="66468a4ae616b1c2===../../images/video_lifestyle_walk.jpg">
+            <span class="absolute bottom-2 right-2 px-gutter-sm py-gutter-xs rounded-sm bg-inverse-surface text-inverse-on-surface font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">05:10</span>
+          </div>
+          <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Lifestyle</span>
+              <span class="font-body text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Hindi &amp; English</span>
+            </div>
+            <h2 class="font-headline text-title-lg text-on-surface text-balance" data-design-text-token="title-lg">30-Minute Morning Walk &amp; BP Control</h2>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">Safe daily walking, salt reduction, and stress habits for every age group.</p>
+            <button type="button" onclick="openVideoModal(&#39;30-Minute Morning Walk &amp; BP Control&#39;, &#39;05:10 • Lifestyle&#39;)" class="mt-1 inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-md bg-secondary text-on-secondary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_circle</span>
+              <span data-design-text-token="label-lg">Watch Video</span>
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (Shell Parity) -->
+    <nav aria-label="Primary Navigation" class="sticky bottom-0 z-30 bg-surface-container-lowest border-t border-outline-variant/50 px-gutter-sm py-gutter-xs grid grid-cols-4 gap-gutter-xs">
+      <a href="../home/HomeDashboard.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../vitals-tracker/VitalsTracker.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">monitor_heart</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Vitals</span>
+      </a>
+      <a href="../reminders/Reminders.html" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-on-surface-variant hover:bg-surface-container-low transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[24px]" aria-hidden="true">medication</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Reminders</span>
+      </a>
+      <a href="../health-library/HealthLibrary.html" aria-current="page" class="min-h-[56px] rounded-md flex flex-col items-center justify-center gap-gutter-xs text-primary bg-surface-container-low">
+        <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_lesson</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Learn</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Inline Video Player Modal -->
+  <div id="video-modal" hidden class="fixed inset-0 z-50 bg-inverse-surface/75 flex items-center justify-center p-page-margin">
+    <div class="w-full max-w-[390px] bg-surface-container-lowest rounded-xl p-gutter-lg flex flex-col gap-gutter-md shadow-xl">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <p id="modal-meta" class="font-label text-label-sm text-secondary"></p>
+        <button type="button" onclick="closeVideoModal()" aria-label="Close video" class="w-10 h-10 rounded-full bg-surface-container-low text-on-surface inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="w-full h-44 rounded-lg bg-primary flex flex-col items-center justify-center gap-gutter-sm text-on-primary">
+        <span class="material-symbols-outlined text-[48px]" aria-hidden="true">play_circle</span>
+        <span class="font-label text-label-md">Patient Education Video Ready</span>
+      </div>
+      <h3 id="modal-title" class="font-headline text-title-lg text-on-surface"></h3>
+      <button type="button" onclick="closeVideoModal()" class="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-label-lg">Done Watching</button>
+    </div>
+  </div>
+
+  <script>
+    function openVideoModal(title, meta) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-meta').textContent = meta;
+      document.getElementById('video-modal').hidden = false;
+    }
+    function closeVideoModal() {
+      document.getElementById('video-modal').hidden = true;
+    }
+
+    (function () {
+      var chips = document.querySelectorAll('.topic-chip');
+      var cards = document.querySelectorAll('.video-card');
+      var searchInput = document.getElementById('video-search');
+      var activeTopic = 'all';
+
+      function filterVideos() {
+        var q = searchInput.value.trim().toLowerCase();
+        cards.forEach(function (card) {
+          var topic = card.getAttribute('data-topic');
+          var text = card.textContent.toLowerCase();
+          var matchesTopic = activeTopic === 'all' || topic === activeTopic;
+          var matchesQuery = !q || text.indexOf(q) !== -1;
+          card.hidden = !(matchesTopic && matchesQuery);
+        });
+      }
+
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          activeTopic = chip.getAttribute('data-topic');
+          chips.forEach(function (c) {
+            c.className = 'topic-chip min-h-[40px] px-gutter-md rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md';
+          });
+          chip.className = 'topic-chip min-h-[40px] px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-md';
+          filterVideos();
+        });
+      });
+
+      searchInput.addEventListener('input', filterVideos);
+    })();
+  </script>
+
+
+</body></html>

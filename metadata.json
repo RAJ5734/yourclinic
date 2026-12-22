@@ -1,0 +1,6 @@
+{
+  "name": "SS Clinic Care",
+  "description": "Personal patient care companion for SS Clinic, Bareilly — book appointments on WhatsApp, track blood pressure and blood sugar, manage medicine reminders, and watch health education guides.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
