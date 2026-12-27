@@ -21,11 +21,13 @@ import {
   clearFiredAlertIds,
   getCurrentTime24,
   getNotificationPermission,
+  getTodayDateKey,
   isNativePlatform,
   loadFiredAlertIds,
   requestNotificationPermission,
   saveFiredAlertIds,
   showBrowserNotification,
+  syncNativeAppointmentSchedules,
   syncNativeMedicineSchedules,
 } from './utils/notifications';
 import {
@@ -85,16 +87,18 @@ export default function App() {
     });
   }, []);
 
-  // Keep native Android daily medicine alarms in sync whenever reminders change
+  // Keep native Android daily medicine and appointment alarms in sync whenever they change
   useEffect(() => {
     if (!isNativePlatform() || notificationPermission !== 'granted') return;
     void syncNativeMedicineSchedules(medicines);
-  }, [medicines, notificationPermission]);
+    void syncNativeAppointmentSchedules(appointments);
+  }, [medicines, appointments, notificationPermission]);
 
-  // Check scheduled medicine reminders every 15 seconds while the app is open
+  // Check scheduled medicine & appointment reminders every 15 seconds while the app is open
   useEffect(() => {
     const checkDueReminders = () => {
       const nowTime = getCurrentTime24();
+      const todayDateKey = getTodayDateKey();
       const fired = loadFiredAlertIds();
       let changed = false;
 
@@ -112,6 +116,24 @@ export default function App() {
         }
       }
 
+      for (const appt of appointments) {
+        const apptDateStr = appt.appointmentDate || todayDateKey;
+        if (apptDateStr !== todayDateKey) continue;
+        const isEvening = appt.shift === 'evening' || appt.dateTimeLabel.toLowerCase().includes('evening') || appt.dateTimeLabel.toLowerCase().includes('5:00');
+        const targetTime = isEvening ? '16:00' : '08:00';
+        const apptAlertId = `appt-alert-${appt.id}`;
+
+        if (targetTime === nowTime && !fired.has(apptAlertId)) {
+          fired.add(apptAlertId);
+          changed = true;
+          showBrowserNotification(
+            `Appointment Reminder: ${appt.title}`,
+            `${appt.dateTimeLabel} • ${appt.doctor} — ${CLINIC_INFO.appName}`,
+            apptAlertId,
+          );
+        }
+      }
+
       if (changed) {
         saveFiredAlertIds(fired);
       }
@@ -120,7 +142,7 @@ export default function App() {
     checkDueReminders();
     const intervalId = window.setInterval(checkDueReminders, 15000);
     return () => window.clearInterval(intervalId);
-  }, [medicines]);
+  }, [medicines, appointments]);
 
   const handleEnableNotifications = async () => {
     const result = await requestNotificationPermission();
@@ -128,10 +150,11 @@ export default function App() {
     if (result === 'granted') {
       if (isNativePlatform()) {
         await syncNativeMedicineSchedules(medicines);
+        await syncNativeAppointmentSchedules(appointments);
       }
       showBrowserNotification(
         `${CLINIC_INFO.appName} Alerts Enabled`,
-        'You will receive reminders when scheduled medicines are due.',
+        'You will receive reminders when scheduled medicines and appointments are due.',
         'ss-clinic-enabled',
       );
     }
@@ -139,13 +162,22 @@ export default function App() {
 
   const handleTestNotification = () => {
     const sample = medicines.find((m) => !m.taken) || medicines[0];
-    if (!sample) return;
-    setActiveAlert(sample);
-    showBrowserNotification(
-      `Test Reminder: ${sample.name}`,
-      `${sample.displayTime} • ${sample.instruction} — ${CLINIC_INFO.appName}`,
-      'ss-clinic-test',
-    );
+    if (sample) {
+      setActiveAlert(sample);
+      showBrowserNotification(
+        `Test Medicine Reminder: ${sample.name}`,
+        `${sample.displayTime} • ${sample.instruction} — ${CLINIC_INFO.appName}`,
+        'ss-clinic-test-med',
+      );
+    }
+    const sampleAppt = appointments[0];
+    if (sampleAppt) {
+      showBrowserNotification(
+        `Test Appointment Reminder: ${sampleAppt.title}`,
+        `${sampleAppt.dateTimeLabel} • ${sampleAppt.doctor} — ${CLINIC_INFO.appName}`,
+        'ss-clinic-test-appt',
+      );
+    }
   };
 
   const navigateTo = (next: AppRoute) => {

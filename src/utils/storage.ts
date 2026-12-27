@@ -187,15 +187,38 @@ export function saveMedicines(items: MedicineReminder[]): boolean {
   return safeWriteJson(STORAGE_KEYS.medicines, items);
 }
 
+function getTodayDateKeyForStorage(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function loadAppointments(): AppointmentItem[] {
   const stored = safeReadJson<unknown>(STORAGE_KEYS.appointments);
   if (Array.isArray(stored)) {
     const valid = stored.filter(isValidAppointment);
     if (valid.length > 0) {
-      return valid;
+      const todayStr = getTodayDateKeyForStorage();
+      return valid.map((appt) => {
+        const date = appt.appointmentDate || todayStr;
+        const isEvening = appt.shift === 'evening' || appt.dateTimeLabel.toLowerCase().includes('evening') || appt.dateTimeLabel.toLowerCase().includes('5:00');
+        const shift = appt.shift || (isEvening ? 'evening' : 'morning');
+        return {
+          ...appt,
+          appointmentDate: date,
+          shift,
+        };
+      });
     }
   }
-  return [];
+  const todayStr = getTodayDateKeyForStorage();
+  return DEFAULT_APPOINTMENTS.map((appt, idx) => ({
+    ...appt,
+    appointmentDate: todayStr,
+    shift: idx === 1 ? 'evening' : 'morning',
+  }));
 }
 
 export function saveAppointments(items: AppointmentItem[]): boolean {

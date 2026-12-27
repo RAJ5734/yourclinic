@@ -112,6 +112,8 @@ export function RemindersScreen({
 
     const dateTimeLabel = `${dateFormatted} • ${apptSlot}`;
     const noteTrimmed = apptNote.trim() || 'SS Clinic Consultation';
+    const isEvening = apptSlot.toLowerCase().includes('evening') || apptSlot.toLowerCase().includes('5:00');
+    const shift = isEvening ? 'evening' : 'morning';
 
     const newAppt: AppointmentItem = {
       id: `appt-${Date.now()}`,
@@ -120,6 +122,8 @@ export function RemindersScreen({
       badge: 'Reminder',
       dateTimeLabel,
       note: noteTrimmed,
+      appointmentDate: apptDate,
+      shift,
     };
 
     onAddAppointment(newAppt);

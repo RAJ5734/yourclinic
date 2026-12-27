@@ -29,6 +29,7 @@ export function BookAppointment({
   const [phone, setPhone] = useState(() => loadPatientProfile().phone);
   const [selectedSlot, setSelectedSlot] = useState(CLINIC_SLOTS[0].value);
   const [reason, setReason] = useState<VisitReason>(initialReason);
+  const [customReason, setCustomReason] = useState('');
   const [copied, setCopied] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [formError, setFormError] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
@@ -60,7 +61,8 @@ export function BookAppointment({
   const safeAge = trimmedAge || '--';
   const safePhone = phoneDigits.length === 10 ? phoneDigits : phone.trim() || '--';
 
-  const message = `Namaste SS Clinic, I would like to book an appointment with Dr. Sudhir Kumar Yadav for ${safeName} (Age ${safeAge}) in ${selectedSlot} for ${reason}. Phone: ${safePhone}.`;
+  const effectiveReason = reason === 'Other' && customReason.trim() ? `Other (${customReason.trim()})` : reason;
+  const message = `Namaste SS Clinic, I would like to book an appointment with Dr. Sudhir Kumar Yadav for ${safeName} (Age ${safeAge}) in ${selectedSlot} for ${effectiveReason}. Phone: ${safePhone}.`;
   const whatsappUrl = buildWhatsAppUrl(message);
 
   const handleCopyMessage = async () => {
@@ -101,15 +103,22 @@ export function BookAppointment({
     const now = Date.now();
     if (now - lastSubmitRef.current > 2000) {
       lastSubmitRef.current = now;
+      const apptTitle = reason === 'Other' && customReason.trim() ? `Other: ${customReason.trim()}` : reason;
+      const isEveningSlot = selectedSlot.toLowerCase().includes('evening') || selectedSlot.toLowerCase().includes('5:00');
+      const shift = isEveningSlot ? 'evening' : 'morning';
+      const todayStr = new Date().toISOString().split('T')[0];
+
       const newAppt: AppointmentItem = {
         id: `appt-${now}`,
-        title: reason,
+        title: apptTitle,
         doctor: `${CLINIC_INFO.doctorName} • SS Clinic`,
         badge: 'Requested',
         dateTimeLabel: selectedSlot,
         note: `Patient: ${trimmedName} (Age ${trimmedAge}) • Phone: ${phoneDigits}`,
         reason,
         patientName: trimmedName,
+        appointmentDate: todayStr,
+        shift,
       };
       onSaveAppointment(newAppt);
     }
@@ -241,6 +250,23 @@ export function BookAppointment({
             ))}
           </select>
         </label>
+
+        {reason === 'Other' && (
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-md text-on-surface">Please Specify Other Reason / Query</span>
+            <input
+              type="text"
+              maxLength={100}
+              value={customReason}
+              onChange={(e) => {
+                setCustomReason(e.target.value);
+                if (formError) setFormError('');
+              }}
+              placeholder="e.g. Skin allergy, joint pain, etc."
+              className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+            />
+          </label>
+        )}
 
         {/* Live WhatsApp Message Preview */}
         <article className="bg-whatsapp-container/35 rounded-lg p-gutter-md border border-whatsapp/30 flex flex-col gap-gutter-xs">

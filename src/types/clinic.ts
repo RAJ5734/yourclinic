@@ -46,6 +46,8 @@ export interface AppointmentItem {
   reason?: string;
   patientName?: string;
   isDefault?: boolean;
+  appointmentDate?: string; // YYYY-MM-DD
+  shift?: 'morning' | 'evening';
 }
 
 export interface HealthVideo {
@@ -69,7 +71,8 @@ export type VisitReason =
   | 'Diabetes Care'
   | 'Thyroid Management'
   | 'Hypertension & BP'
-  | 'Internal Medicine';
+  | 'Internal Medicine'
+  | 'Other';
 
 export interface ClinicService {
   id: string;
