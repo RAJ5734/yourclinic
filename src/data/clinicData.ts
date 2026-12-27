@@ -76,6 +76,7 @@ export const VISIT_REASONS: { value: VisitReason; label: string }[] = [
   { value: 'Thyroid Management', label: 'Thyroid Consultation' },
   { value: 'Hypertension & BP', label: 'Blood Pressure / Heart Checkup' },
   { value: 'Internal Medicine', label: 'General Fever / Illness' },
+  { value: 'Other', label: 'Other Health Concern / Query' },
 ];
 
 export const CLINIC_SLOTS = [

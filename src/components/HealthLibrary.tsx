@@ -10,24 +10,6 @@ const TOPIC_CHIPS: { value: VideoTopic; label: string }[] = [
   { value: 'general', label: 'Health Care' },
 ];
 
-interface FeedResponse {
-  videos?: Array<{
-    id: string;
-    title: string;
-    description: string;
-    publishedLabel?: string;
-    duration?: string | null;
-    thumbnailUrl: string;
-    watchUrl: string;
-    embedUrl: string;
-    topic: Exclude<VideoTopic, 'all'>;
-    topicLabel: string;
-    language: string;
-    badgeTone: 'primary' | 'secondary';
-  }>;
-  error?: string;
-}
-
 const SAFE_YT_ID = /^[a-zA-Z0-9_-]{11}$/;
 
 function isSafeHttpsUrl(url?: string): boolean {
@@ -60,51 +42,74 @@ export function HealthLibrary() {
     setSyncError('');
 
     try {
-      // 1. Try local/backend API first
-      const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-      const endpoint = `${apiBase}${
-        forceRefresh ? '/api/youtube-videos?refresh=1' : '/api/youtube-videos'
-      }`;
-      const res = await fetch(endpoint, { signal });
-      if (res.ok) {
-        const data = (await res.json()) as FeedResponse;
-        if (signal?.aborted) return;
-        if (Array.isArray(data.videos) && data.videos.length > 0) {
-          const mapped: HealthVideo[] = data.videos
-            .filter((v) => SAFE_YT_ID.test(v.id))
-            .map((v) => ({
-              id: v.id,
-              title: v.title,
-              description: v.description,
-              topic: v.topic,
-              topicLabel: v.topicLabel,
-              duration: v.duration || null,
-              language: v.language,
-              publishedLabel: v.publishedLabel || 'Recent',
-              thumbnailUrl: isSafeHttpsUrl(v.thumbnailUrl)
-                ? v.thumbnailUrl
-                : `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
-              thumbnailAlt: `${v.title} — ${CLINIC_INFO.doctorShort}`,
-              watchUrl: isSafeHttpsUrl(v.watchUrl)
-                ? v.watchUrl
-                : `https://www.youtube.com/watch?v=${v.id}`,
-              embedUrl: isSafeHttpsUrl(v.embedUrl)
-                ? v.embedUrl
-                : `https://www.youtube-nocookie.com/embed/${v.id}?rel=0`,
-              badgeTone: v.badgeTone,
-            }));
-          if (mapped.length > 0) {
-            setVideos(mapped);
-            setLiveSynced(true);
-            if (forceRefresh) {
-              setSyncError('Successfully synced live from @drsudhirmd YouTube channel.');
+      // 1. Try YouTube Data API v3 if VITE_YOUTUBE_API_KEY is provided (supports up to 50+ videos)
+      const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY;
+      if (apiKey) {
+        const uploadsPlaylistId = CLINIC_INFO.youtubeChannelId.replace(/^UC/, 'UU');
+        const apiUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${apiKey}`;
+        const apiRes = await fetch(apiUrl, { signal });
+        if (apiRes.ok) {
+          const apiData = await apiRes.json();
+          if (signal?.aborted) return;
+          if (Array.isArray(apiData.items) && apiData.items.length > 0) {
+            const mappedApi: HealthVideo[] = apiData.items
+              .map((item: any) => {
+                const snippet = item.snippet;
+                const videoId = snippet?.resourceId?.videoId;
+                if (!videoId || !SAFE_YT_ID.test(videoId)) return null;
+
+                const title = snippet.title || '';
+                const description = snippet.description || '';
+                const text = `${title} ${description}`.toLowerCase();
+
+                let topic: VideoTopic = 'general';
+                let topicLabel = 'Health Care';
+                let badgeTone: 'primary' | 'secondary' = 'primary';
+
+                if (text.includes('thyroid') || text.includes('tsh')) {
+                  topic = 'thyroid';
+                  topicLabel = 'Thyroid';
+                  badgeTone = 'secondary';
+                } else if (text.includes('diabet') || text.includes('sugar') || text.includes('insulin')) {
+                  topic = 'diabetes';
+                  topicLabel = 'Diabetes';
+                  badgeTone = 'primary';
+                }
+
+                return {
+                  id: videoId,
+                  title,
+                  description: description || 'Health guide from Dr. Sudhir Kumar Yadav, MD.',
+                  topic,
+                  topicLabel,
+                  duration: null,
+                  language: 'Hindi & English',
+                  publishedLabel: 'Recent',
+                  thumbnailUrl:
+                    snippet.thumbnails?.high?.url ||
+                    snippet.thumbnails?.medium?.url ||
+                    `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+                  thumbnailAlt: `${title} — ${CLINIC_INFO.doctorShort}`,
+                  watchUrl: `https://www.youtube.com/watch?v=${videoId}`,
+                  embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`,
+                  badgeTone,
+                };
+              })
+              .filter((v): v is HealthVideo => v !== null);
+
+            if (mappedApi.length > 0) {
+              setVideos(mappedApi);
+              setLiveSynced(true);
+              if (forceRefresh) {
+                setSyncError('Successfully loaded 50+ videos via YouTube API!');
+              }
+              return;
             }
-            return;
           }
         }
       }
 
-      // 2. Fallback: fetch directly from YouTube RSS via public reader when running on phone/app without backend server
+      // 2. Fallback: fetch from YouTube RSS feed (latest 15 videos)
       const rssProxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(
         `https://www.youtube.com/feeds/videos.xml?channel_id=${CLINIC_INFO.youtubeChannelId}`
       )}`;
@@ -165,17 +170,19 @@ export function HealthLibrary() {
             setVideos(mappedRss);
             setLiveSynced(true);
             if (forceRefresh) {
-              setSyncError('Successfully synced live from YouTube channel!');
+              setSyncError('Successfully synced latest videos from YouTube!');
             }
             return;
           }
         }
       }
 
-      // 3. Final fallback to local
+      // 3. Final fallback to local curated videos
       setVideos(HEALTH_VIDEOS);
       setLiveSynced(false);
-      setSyncError('');
+      if (forceRefresh) {
+        setSyncError('Using curated guides (offline/cached).');
+      }
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       setVideos(HEALTH_VIDEOS);
@@ -248,7 +255,7 @@ export function HealthLibrary() {
               {loading
                 ? 'Checking latest uploads...'
                 : liveSynced
-                  ? `Synced ${videos.length} latest videos from YouTube`
+                  ? `Showing all ${videos.length} videos from YouTube channel`
                   : 'Curated official guides (Offline / Local)'}
             </p>
           </div>
@@ -520,7 +527,7 @@ export function HealthLibrary() {
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     open_in_new
                   </span>
-                  <span>Watch on YouTube</span>
+                  <span>Watch on YouTube Data API</span>
                 </a>
               )}
               <a

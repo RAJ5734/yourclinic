@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import type { MedicineReminder } from '../types/clinic';
+import type { AppointmentItem, MedicineReminder } from '../types/clinic';
 
 export type NotificationPermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
 
@@ -90,6 +90,48 @@ export async function syncNativeMedicineSchedules(medicines: MedicineReminder[])
           schedule: {
             on: { hour, minute },
             repeats: true,
+            allowWhileIdle: true,
+          },
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    if (notifications.length > 0) {
+      await LocalNotifications.schedule({ notifications });
+    }
+  } catch {
+    // Ignore scheduling errors on unsupported runtimes
+  }
+}
+
+export async function syncNativeAppointmentSchedules(appointments: AppointmentItem[]): Promise<void> {
+  if (!isNativePlatform()) return;
+  try {
+    const permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== 'granted') return;
+
+    const todayStr = getTodayDateKey();
+    const notifications = appointments
+      .map((appt) => {
+        const apptDateStr = appt.appointmentDate || todayStr;
+        const [y, m, d] = apptDateStr.split('-').map(Number);
+        if (!y || !m || !d) return null;
+
+        const isEvening = appt.shift === 'evening' || appt.dateTimeLabel.toLowerCase().includes('evening') || appt.dateTimeLabel.toLowerCase().includes('5:00');
+        const hour = isEvening ? 16 : 8; // 4 PM = 16:00, Morning = 8:00 AM
+        const minute = 0;
+
+        const apptDateObj = new Date(y, m - 1, d, hour, minute, 0);
+        const todayMidnight = new Date();
+        todayMidnight.setHours(0, 0, 0, 0);
+        if (apptDateObj.getTime() < todayMidnight.getTime()) return null;
+
+        return {
+          id: stableNotificationId(`appt-${appt.id}`),
+          title: `Appointment Reminder: ${appt.title}`,
+          body: `${appt.dateTimeLabel} • ${appt.doctor} — SS Clinic Care`,
+          schedule: {
+            at: apptDateObj,
             allowWhileIdle: true,
           },
         };
