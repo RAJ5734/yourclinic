@@ -31,6 +31,10 @@ export function VitalsTracker({
   onAddSugar,
   onDeleteSugar,
 }: VitalsTrackerProps) {
+  const [vitalsViewMode, setVitalsViewMode] = useState<'graph' | 'trend'>('graph');
+  const [timeRange, setTimeRange] = useState<'day' | 'week' | 'month' | 'year'>('week');
+  const [isTimeDropdownOpen, setIsTimeDropdownOpen] = useState(false);
+
   const [bpSys, setBpSys] = useState('');
   const [bpDia, setBpDia] = useState('');
   const [bpNote, setBpNote] = useState('Resting');
@@ -57,12 +61,46 @@ export function VitalsTracker({
   const latestBPStatus = latestBP ? classifyBP(latestBP.sys, latestBP.dia) : null;
   const latestSugarStatus = latestSugar ? classifySugar(latestSugar.val, latestSugar.timing) : null;
 
+  const filteredBpHistory = useMemo(() => {
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const weekMs = 7 * dayMs;
+    const monthMs = 30 * dayMs;
+    const yearMs = 365 * dayMs;
+
+    return bpHistory.filter((item) => {
+      const age = now - (item.createdAt || now);
+      if (timeRange === 'day') return age <= dayMs;
+      if (timeRange === 'week') return age <= weekMs;
+      if (timeRange === 'month') return age <= monthMs;
+      return age <= yearMs;
+    });
+  }, [bpHistory, timeRange]);
+
+  const filteredSugarHistory = useMemo(() => {
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const weekMs = 7 * dayMs;
+    const monthMs = 30 * dayMs;
+    const yearMs = 365 * dayMs;
+
+    return sugarHistory.filter((item) => {
+      const age = now - (item.createdAt || now);
+      if (timeRange === 'day') return age <= dayMs;
+      if (timeRange === 'week') return age <= weekMs;
+      if (timeRange === 'month') return age <= monthMs;
+      return age <= yearMs;
+    });
+  }, [sugarHistory, timeRange]);
+
   const bpTrendPoints = useMemo(() => {
-    const recentReversed = [...bpHistory].slice(0, 7).reverse();
-    if (recentReversed.length >= 7) {
+    const source = filteredBpHistory.length > 0 ? filteredBpHistory : bpHistory;
+    const count = timeRange === 'day' ? 12 : timeRange === 'week' ? 7 : timeRange === 'month' ? 30 : 50;
+    const recentReversed = [...source].slice(0, count).reverse();
+    if (recentReversed.length >= 2) {
       return recentReversed.map((r) => ({ value: r.sys, label: r.timestamp }));
     }
-    const baseSlice = DEFAULT_BP_TREND_BASE.slice(0, 7 - recentReversed.length).map((v, i) => ({
+    const baseSlice = DEFAULT_BP_TREND_BASE.slice(0, Math.max(0, 7 - recentReversed.length)).map((v, i) => ({
       value: v,
       label: `Day ${i + 1}`,
     }));
@@ -70,11 +108,13 @@ export function VitalsTracker({
       ...baseSlice,
       ...recentReversed.map((r) => ({ value: r.sys, label: r.timestamp })),
     ];
-  }, [bpHistory]);
+  }, [filteredBpHistory, bpHistory, timeRange]);
 
   const sugarTrendPoints = useMemo(() => {
-    const recentReversed = [...sugarHistory].slice(0, 7).reverse();
-    if (recentReversed.length >= 3) {
+    const source = filteredSugarHistory.length > 0 ? filteredSugarHistory : sugarHistory;
+    const count = timeRange === 'day' ? 12 : timeRange === 'week' ? 7 : timeRange === 'month' ? 30 : 50;
+    const recentReversed = [...source].slice(0, count).reverse();
+    if (recentReversed.length >= 2) {
       return recentReversed.map((r) => ({ value: r.val, label: `${r.timestamp} (${r.timing})` }));
     }
     const seed = [
@@ -85,7 +125,7 @@ export function VitalsTracker({
       ...seed.slice(0, Math.max(0, 4 - recentReversed.length)),
       ...recentReversed.map((r) => ({ value: r.val, label: `${r.timestamp} (${r.timing})` })),
     ];
-  }, [sugarHistory]);
+  }, [filteredSugarHistory, sugarHistory, timeRange]);
 
   const handleSaveBP = (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,9 +211,46 @@ export function VitalsTracker({
     sugarTimerRef.current = window.setTimeout(() => setSugarSuccess(''), 3000);
   };
 
+  const timeRangeLabel =
+    timeRange === 'day' ? 'Per Day' :
+    timeRange === 'week' ? 'Per Week' :
+    timeRange === 'month' ? 'Per Month' : 'Per Year';
+
   return (
     <div className="flex flex-col gap-gutter-lg">
-      {/* Segmented Tabs */}
+      {/* Separate View Switcher: Graph View vs Trend Summary */}
+      <div className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-surface-container border border-outline-variant/40">
+        <button
+          type="button"
+          onClick={() => setVitalsViewMode('graph')}
+          className={`min-h-[44px] rounded-lg font-label text-label-md inline-flex items-center justify-center gap-2 transition-colors ${
+            vitalsViewMode === 'graph'
+              ? 'bg-primary text-on-primary shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            show_chart
+          </span>
+          <span>Graph View</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setVitalsViewMode('trend')}
+          className={`min-h-[44px] rounded-lg font-label text-label-md inline-flex items-center justify-center gap-2 transition-colors ${
+            vitalsViewMode === 'trend'
+              ? 'bg-primary text-on-primary shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            trending_up
+          </span>
+          <span>Trend Summary</span>
+        </button>
+      </div>
+
+      {/* Segmented Tabs: Blood Pressure vs Blood Sugar */}
       <div
         role="tablist"
         aria-label="Vitals tracker views"
@@ -227,46 +304,110 @@ export function VitalsTracker({
           className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start"
         >
           <div className="lg:col-span-6 flex flex-col gap-gutter-lg">
-            {/* Latest BP Summary Card */}
-            <article className="bg-surface-container-lowest rounded-lg p-gutter-lg shadow-sm border border-outline-variant/40 flex flex-col gap-gutter-md">
-              <header className="flex items-center justify-between gap-gutter-sm">
-                <div>
-                  <p className="font-label text-label-md text-on-surface-variant">
-                    Latest BP Reading
-                  </p>
-                  <p className="font-mono text-display-md-mobile text-on-surface tabular-nums mt-1">
-                    {latestBP ? `${latestBP.sys}/${latestBP.dia}` : 'No reading yet'}
-                    {latestBP && (
-                      <span className="font-body text-body-md text-on-surface-variant font-normal">
-                        {' '}mmHg
+            {/* Graph View vs Trend Summary View */}
+            {vitalsViewMode === 'graph' ? (
+              <article className="bg-surface-container-lowest rounded-lg p-gutter-lg shadow-sm border border-outline-variant/40 flex flex-col gap-gutter-md">
+                <header className="flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p className="font-label text-label-md text-on-surface-variant">
+                      Latest BP Reading
+                    </p>
+                    <p className="font-mono text-display-md-mobile text-on-surface tabular-nums mt-1">
+                      {latestBP ? `${latestBP.sys}/${latestBP.dia}` : 'No reading yet'}
+                    </p>
+                  </div>
+                  {/* Custom Pill Dropdown matching reference UI */}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsTimeDropdownOpen(!isTimeDropdownOpen)}
+                      className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 font-label text-label-md text-on-surface hover:bg-surface-container transition-colors shadow-sm"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+                        calendar_today
                       </span>
-                    )}
-                  </p>
-                </div>
-                {latestBPStatus && (
-                  <span
-                    role="status"
-                    className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm whitespace-nowrap shrink-0 ${getBadgeClasses(
-                      latestBPStatus.tone,
-                    )}`}
-                  >
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                      {latestBPStatus.icon}
-                    </span>
-                    <span>{latestBPStatus.label}</span>
-                  </span>
-                )}
-              </header>
+                      <span>{timeRangeLabel}</span>
+                      <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
+                        expand_more
+                      </span>
+                    </button>
 
-              <TrendChart
-                title="7-Day Systolic Trend"
-                points={bpTrendPoints}
-                referenceValue={120}
-                referenceLabel="Target 120"
-                unit="mmHg"
-                lineColor="#006A61"
-              />
-            </article>
+                    {isTimeDropdownOpen && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-20"
+                          onClick={() => setIsTimeDropdownOpen(false)}
+                        />
+                        <div className="absolute right-0 mt-2 w-40 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/40 py-1.5 z-30 flex flex-col">
+                          {(['day', 'week', 'month', 'year'] as const).map((range) => {
+                            const active = timeRange === range;
+                            return (
+                              <button
+                                key={range}
+                                type="button"
+                                onClick={() => {
+                                  setTimeRange(range);
+                                  setIsTimeDropdownOpen(false);
+                                }}
+                                className={`px-4 py-2 text-left font-label text-label-md transition-colors ${
+                                  active
+                                    ? 'bg-primary text-on-primary font-bold'
+                                    : 'text-on-surface hover:bg-surface-container-low'
+                                }`}
+                              >
+                                Per {range.charAt(0).toUpperCase() + range.slice(1)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </header>
+
+                <TrendChart
+                  title={`Systolic Trend (Per ${timeRange})`}
+                  points={bpTrendPoints}
+                  referenceValue={120}
+                  referenceLabel="Target 120"
+                  unit="mmHg"
+                  lineColor="#006A61"
+                />
+              </article>
+            ) : (
+              <article className="bg-surface-container-lowest rounded-lg p-gutter-lg shadow-sm border border-outline-variant/40 flex flex-col gap-gutter-md">
+                <header className="flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p className="font-label text-label-md text-on-surface-variant">
+                      Trend Summary Analysis
+                    </p>
+                    <h3 className="font-headline text-headline-md text-on-surface mt-1">
+                      Blood Pressure Overview
+                    </h3>
+                  </div>
+                  <span className="material-symbols-outlined text-primary text-[28px]" aria-hidden="true">
+                    trending_up
+                  </span>
+                </header>
+                <div className="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+                  <div className="flex justify-between items-center">
+                    <span className="font-body text-body-md text-on-surface-variant">Total Readings Logged:</span>
+                    <span className="font-mono text-title-md text-on-surface">{bpHistory.length}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-body text-body-md text-on-surface-variant">Latest Status:</span>
+                    <span className="font-label text-label-md text-primary">{latestBPStatus ? latestBPStatus.label : 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-body text-body-md text-on-surface-variant">Recommended Target:</span>
+                    <span className="font-mono text-label-md text-on-surface">&lt; 120 / 80 mmHg</span>
+                  </div>
+                </div>
+                <p className="font-body text-body-md text-on-surface-variant text-pretty">
+                  Regular monitoring helps Dr. Sudhir Yadav evaluate your cardiovascular health and adjust medications effectively.
+                </p>
+              </article>
+            )}
 
             {/* Log New BP Reading */}
             <form
@@ -349,16 +490,16 @@ export function VitalsTracker({
 
           {/* BP History List */}
           <section className="lg:col-span-6 flex flex-col gap-gutter-sm">
-            <h2 className="font-headline text-title-lg text-on-surface">Recent BP History</h2>
+            <h2 className="font-headline text-title-lg text-on-surface">Recent BP History ({timeRange})</h2>
             <div className="flex flex-col gap-gutter-sm">
-              {bpHistory.length === 0 ? (
+              {filteredBpHistory.length === 0 ? (
                 <div className="bg-surface-container-lowest rounded-lg p-gutter-lg border border-outline-variant/40 text-center py-6">
                   <p className="font-body text-body-md text-on-surface-variant">
-                    No blood pressure readings logged yet. Add your first reading above.
+                    No blood pressure readings found for this time range.
                   </p>
                 </div>
               ) : (
-                bpHistory.map((item) => {
+                filteredBpHistory.map((item) => {
                   const status = classifyBP(item.sys, item.dia);
                   return (
                     <div
@@ -424,43 +565,110 @@ export function VitalsTracker({
           className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start"
         >
           <div className="lg:col-span-6 flex flex-col gap-gutter-lg">
-            {/* Latest Sugar Summary */}
-            <article className="bg-surface-container-lowest rounded-xl p-gutter-lg shadow-sm border border-outline-variant/40 flex flex-col gap-gutter-md">
-              <header className="flex items-center justify-between gap-gutter-sm">
-                <div>
-                  <p className="font-label text-label-md text-on-surface-variant">
-                    Latest Blood Sugar
-                  </p>
-                  <p className="font-mono text-display-md-mobile text-on-surface tabular-nums mt-1">
-                    {latestSugar ? latestSugar.val : 'No reading yet'}
-                    {latestSugar && (
-                      <span className="font-body text-body-md text-on-surface-variant font-normal">
-                        {' '}mg/dL
+            {/* Graph View vs Trend Summary View for Sugar */}
+            {vitalsViewMode === 'graph' ? (
+              <article className="bg-surface-container-lowest rounded-xl p-gutter-lg shadow-sm border border-outline-variant/40 flex flex-col gap-gutter-md">
+                <header className="flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p className="font-label text-label-md text-on-surface-variant">
+                      Latest Blood Sugar
+                    </p>
+                    <p className="font-mono text-display-md-mobile text-on-surface tabular-nums mt-1">
+                      {latestSugar ? latestSugar.val : 'No reading yet'}
+                    </p>
+                  </div>
+                  {/* Custom Pill Dropdown matching reference UI */}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsTimeDropdownOpen(!isTimeDropdownOpen)}
+                      className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 font-label text-label-md text-on-surface hover:bg-surface-container transition-colors shadow-sm"
+                    >
+                      <span className="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">
+                        calendar_today
                       </span>
-                    )}
-                  </p>
-                </div>
-                {latestSugarStatus && (
-                  <span
-                    role="status"
-                    className={`inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm whitespace-nowrap shrink-0 ${getBadgeClasses(
-                      latestSugarStatus.tone,
-                    )}`}
-                  >
-                    {latestSugar.timing} • {latestSugarStatus.shortLabel}
-                  </span>
-                )}
-              </header>
+                      <span>{timeRangeLabel}</span>
+                      <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
+                        expand_more
+                      </span>
+                    </button>
 
-              <TrendChart
-                title="Recent Blood Sugar Trend"
-                points={sugarTrendPoints}
-                referenceValue={126}
-                referenceLabel="Fasting <126"
-                unit="mg/dL"
-                lineColor="#00355F"
-              />
-            </article>
+                    {isTimeDropdownOpen && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-20"
+                          onClick={() => setIsTimeDropdownOpen(false)}
+                        />
+                        <div className="absolute right-0 mt-2 w-40 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/40 py-1.5 z-30 flex flex-col">
+                          {(['day', 'week', 'month', 'year'] as const).map((range) => {
+                            const active = timeRange === range;
+                            return (
+                              <button
+                                key={range}
+                                type="button"
+                                onClick={() => {
+                                  setTimeRange(range);
+                                  setIsTimeDropdownOpen(false);
+                                }}
+                                className={`px-4 py-2 text-left font-label text-label-md transition-colors ${
+                                  active
+                                    ? 'bg-secondary text-on-secondary font-bold'
+                                    : 'text-on-surface hover:bg-surface-container-low'
+                                }`}
+                              >
+                                Per {range.charAt(0).toUpperCase() + range.slice(1)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </header>
+
+                <TrendChart
+                  title={`Blood Sugar Trend (Per ${timeRange})`}
+                  points={sugarTrendPoints}
+                  referenceValue={140}
+                  referenceLabel="Target 140"
+                  unit="mg/dL"
+                  lineColor="#00355F"
+                />
+              </article>
+            ) : (
+              <article className="bg-surface-container-lowest rounded-xl p-gutter-lg shadow-sm border border-outline-variant/40 flex flex-col gap-gutter-md">
+                <header className="flex items-center justify-between gap-gutter-sm">
+                  <div>
+                    <p className="font-label text-label-md text-on-surface-variant">
+                      Trend Summary Analysis
+                    </p>
+                    <h3 className="font-headline text-headline-md text-on-surface mt-1">
+                      Blood Sugar Overview
+                    </h3>
+                  </div>
+                  <span className="material-symbols-outlined text-secondary text-[28px]" aria-hidden="true">
+                    trending_up
+                  </span>
+                </header>
+                <div className="bg-surface-container-low rounded-md p-4 flex flex-col gap-3">
+                  <div className="flex justify-between items-center">
+                    <span className="font-body text-body-md text-on-surface-variant">Total Readings Logged:</span>
+                    <span className="font-mono text-title-md text-on-surface">{sugarHistory.length}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-body text-body-md text-on-surface-variant">Latest Status:</span>
+                    <span className="font-label text-label-md text-secondary">{latestSugarStatus ? latestSugarStatus.label : 'N/A'}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="font-body text-body-md text-on-surface-variant">Recommended Target:</span>
+                    <span className="font-mono text-label-md text-on-surface">&lt; 140 mg/dL (PP)</span>
+                  </div>
+                </div>
+                <p className="font-body text-body-md text-on-surface-variant text-pretty">
+                  Consistent blood sugar tracking helps maintain healthy glycemic control for diabetes management.
+                </p>
+              </article>
+            )}
 
             {/* Log New Blood Sugar */}
             <form
@@ -469,9 +677,9 @@ export function VitalsTracker({
               className="bg-surface-container-lowest rounded-xl p-gutter-lg border border-outline-variant/50 flex flex-col gap-gutter-md"
             >
               <h2 className="font-headline text-title-lg text-on-surface">Log Blood Sugar</h2>
-              <div className="grid grid-cols-2 gap-gutter-md">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface">Sugar (mg/dL)</span>
+                  <span className="font-label text-label-md text-on-surface">Sugar Level (mg/dL)</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -483,12 +691,13 @@ export function VitalsTracker({
                       setSugarVal(e.target.value);
                       if (sugarError) setSugarError('');
                     }}
-                    placeholder="110"
+                    placeholder="e.g. 115"
                     className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-mono text-body-lg text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none tabular-nums"
                   />
                 </label>
+
                 <label className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md text-on-surface">Meal Timing</span>
+                  <span className="font-label text-label-md text-on-surface">Timing / State</span>
                   <select
                     value={sugarTiming}
                     onChange={(e) => setSugarTiming(e.target.value as SugarTiming)}
@@ -501,6 +710,7 @@ export function VitalsTracker({
                   </select>
                 </label>
               </div>
+
               {sugarError && (
                 <p role="alert" className="font-body text-body-md text-error">
                   {sugarError}
@@ -511,27 +721,28 @@ export function VitalsTracker({
                   {sugarSuccess}
                 </p>
               )}
+
               <button
                 type="submit"
                 className="inline-flex items-center justify-center min-h-[48px] px-gutter-xl py-gutter-md rounded-md bg-secondary text-on-secondary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change"
               >
-                Save Sugar Reading
+                Save Blood Sugar Reading
               </button>
             </form>
           </div>
 
-          {/* Sugar History List */}
+          {/* Blood Sugar History List */}
           <section className="lg:col-span-6 flex flex-col gap-gutter-sm">
-            <h2 className="font-headline text-title-lg text-on-surface">Recent Sugar History</h2>
+            <h2 className="font-headline text-title-lg text-on-surface">Recent Blood Sugar History ({timeRange})</h2>
             <div className="flex flex-col gap-gutter-sm">
-              {sugarHistory.length === 0 ? (
+              {filteredSugarHistory.length === 0 ? (
                 <div className="bg-surface-container-lowest rounded-lg p-gutter-lg border border-outline-variant/40 text-center py-6">
                   <p className="font-body text-body-md text-on-surface-variant">
-                    No blood sugar readings logged yet. Add your first reading above.
+                    No blood sugar readings found for this time range.
                   </p>
                 </div>
               ) : (
-                sugarHistory.map((item) => {
+                filteredSugarHistory.map((item) => {
                   const status = classifySugar(item.val, item.timing);
                   return (
                     <div
@@ -543,7 +754,7 @@ export function VitalsTracker({
                           {item.val} mg/dL
                         </p>
                         <p className="font-body text-body-md text-on-surface-variant truncate">
-                          {item.timestamp} • {item.timing}
+                          {item.timing} • {item.timestamp}
                         </p>
                       </div>
                       <div className="flex items-center gap-gutter-xs shrink-0">
@@ -558,7 +769,7 @@ export function VitalsTracker({
                           <button
                             type="button"
                             onClick={() => onDeleteSugar(item.id)}
-                            aria-label={`Delete sugar reading ${item.val} mg/dL`}
+                            aria-label={`Delete sugar reading ${item.val}`}
                             className="w-9 h-9 rounded-full inline-flex items-center justify-center text-outline hover:text-error hover:bg-error-container/40 transition-colors duration-state-change"
                           >
                             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">

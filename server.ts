@@ -14,6 +14,33 @@ const CACHE_TTL_MS = 15 * 60 * 1000;
 const MIN_REFRESH_INTERVAL_MS = 30 * 1000;
 const MAX_VIDEOS = 15;
 
+const DB_FILE = path.resolve(__dirname, 'server_db.json');
+
+interface ServerUser {
+  password: string;
+  data: {
+    bpHistory: any[];
+    sugarHistory: any[];
+    medicines: any[];
+    appointments: any[];
+  };
+}
+
+function readServerDb(): Record<string, ServerUser> {
+  try {
+    if (fs.existsSync(DB_FILE)) {
+      return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    }
+  } catch {}
+  return {};
+}
+
+function writeServerDb(db: Record<string, ServerUser>) {
+  try {
+    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  } catch {}
+}
+
 interface VideoEntry {
   id: string;
   title: string;
@@ -249,7 +276,6 @@ function parseYouTubeChannelHtml(html: string): VideoEntry[] {
 }
 
 async function fetchLatestVideos(): Promise<CacheState> {
-  // Primary: official public YouTube RSS feed for the allowlisted channel ID
   const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${YOUTUBE_CHANNEL_ID}`;
   try {
     const rssRes = await fetch(rssUrl, {
@@ -266,11 +292,8 @@ async function fetchLatestVideos(): Promise<CacheState> {
         return { videos, source: 'rss', fetchedAt: Date.now() };
       }
     }
-  } catch {
-    // Fall through to channel videos page fallback
-  }
+  } catch {}
 
-  // Fallback: YouTube channel /videos page (handles datacenter 429 on RSS endpoint)
   const channelVideosUrl = `https://www.youtube.com/channel/${YOUTUBE_CHANNEL_ID}/videos`;
   const pageRes = await fetch(channelVideosUrl, {
     headers: {
@@ -297,6 +320,94 @@ async function fetchLatestVideos(): Promise<CacheState> {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.use(express.json());
+
+  // Server Authentication Endpoints
+  app.post('/api/auth/signup', (req, res) => {
+    const { username, password } = req.body;
+    const u = (username || '').trim();
+    const p = (password || '').trim();
+    if (!u || !p) {
+      res.status(400).json({ error: 'Username and password are required.' });
+      return;
+    }
+    const db = readServerDb();
+    if (db[u]) {
+      res.status(409).json({ error: 'Username already exists. Please login.' });
+      return;
+    }
+    db[u] = {
+      password: p,
+      data: {
+        bpHistory: [],
+        sugarHistory: [],
+        medicines: [],
+        appointments: []
+      }
+    };
+    writeServerDb(db);
+    res.json({ success: true, username: u });
+  });
+
+  app.post('/api/auth/login', (req, res) => {
+    const { username, password } = req.body;
+    const u = (username || '').trim();
+    const p = (password || '').trim();
+    if (!u || !p) {
+      res.status(400).json({ error: 'Username and password are required.' });
+      return;
+    }
+    const db = readServerDb();
+    const user = db[u];
+    if (!user) {
+      res.status(401).json({ error: 'Account not found. Please sign up first.' });
+      return;
+    }
+    if (user.password !== p) {
+      res.status(401).json({ error: 'Invalid username or password.' });
+      return;
+    }
+    res.json({ success: true, username: u, data: user.data });
+  });
+
+  app.get('/api/user/data', (req, res) => {
+    const username = String(req.query.username || '').trim();
+    if (!username) {
+      res.status(400).json({ error: 'Username is required.' });
+      return;
+    }
+    const db = readServerDb();
+    const user = db[username];
+    if (!user) {
+      res.json({ bpHistory: [], sugarHistory: [], medicines: [], appointments: [] });
+      return;
+    }
+    res.json(user.data);
+  });
+
+  app.post('/api/user/data', (req, res) => {
+    const { username, data } = req.body;
+    const u = (username || '').trim();
+    if (!u || !data) {
+      res.status(400).json({ error: 'Username and data are required.' });
+      return;
+    }
+    const db = readServerDb();
+    if (!db[u]) {
+      db[u] = {
+        password: 'default',
+        data: { bpHistory: [], sugarHistory: [], medicines: [], appointments: [] }
+      };
+    }
+    db[u].data = {
+      bpHistory: data.bpHistory || db[u].data.bpHistory,
+      sugarHistory: data.sugarHistory || db[u].data.sugarHistory,
+      medicines: data.medicines || db[u].data.medicines,
+      appointments: data.appointments || db[u].data.appointments,
+    };
+    writeServerDb(db);
+    res.json({ success: true });
+  });
 
   app.get('/api/youtube-videos', async (req, res) => {
     const wantsRefresh = req.query.refresh === '1';

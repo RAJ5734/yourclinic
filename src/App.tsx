@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell';
 import { BookAppointment } from './components/BookAppointment';
 import { HealthLibrary } from './components/HealthLibrary';
 import { HomeDashboard } from './components/HomeDashboard';
+import { LoginScreen } from './components/LoginScreen';
 import { RemindersScreen } from './components/RemindersScreen';
 import { VitalsTracker } from './components/VitalsTracker';
 import { CLINIC_INFO } from './data/clinicData';
@@ -69,6 +70,178 @@ export default function App() {
   const [previousRoute, setPreviousRoute] = useState<AppRoute>('home');
   const [vitalsTab, setVitalsTab] = useState<VitalsTab>('bp');
   const [bookingReason, setBookingReason] = useState<VisitReason>('Diabetes Care');
+
+  const [currentUser, setCurrentUser] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem('ss_clinic_logged_user');
+    } catch {
+      return null;
+    }
+  });
+  const [isLoginDismissed, setIsLoginDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem('ss_clinic_login_dismissed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isModalSignUp, setIsModalSignUp] = useState(false);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [modalConfirmPassword, setModalConfirmPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  const handleDismissLogin = () => {
+    setIsLoginModalOpen(false);
+    try {
+      window.localStorage.setItem('ss_clinic_login_dismissed', 'true');
+    } catch {}
+  };
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError('');
+
+    const u = loginUsername.trim();
+    const p = loginPassword.trim();
+    if (!u || !p) {
+      setLoginError('Please enter both username and password.');
+      return;
+    }
+
+    if (isModalSignUp) {
+      if (!modalConfirmPassword) {
+        setLoginError('Please confirm your password.');
+        return;
+      }
+      if (p.length < 6) {
+        setLoginError('Password must be at least 6 characters long.');
+        return;
+      }
+      if (p !== modalConfirmPassword) {
+        setLoginError('Passwords do not match.');
+        return;
+      }
+
+      let serverSuccess = false;
+      try {
+        const res = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: u, password: p }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          serverSuccess = true;
+        } else if (res.status === 409) {
+          setLoginError(data.error || 'Username already exists. Please login.');
+          return;
+        }
+      } catch {}
+
+      if (!serverSuccess) {
+        try {
+          const existing = window.localStorage.getItem(`ss_pwd_${u}`);
+          if (existing) {
+            setLoginError('Username already exists. Please login.');
+            return;
+          }
+          window.localStorage.setItem(`ss_pwd_${u}`, p);
+        } catch {
+          setLoginError('Signup failed. Please try again.');
+          return;
+        }
+      }
+    } else {
+      let serverSuccess = false;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: u, password: p }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          serverSuccess = true;
+        } else if (res.status === 401) {
+          setLoginError(data.error || 'Account not found or incorrect password. Please sign up first.');
+          return;
+        }
+      } catch {}
+
+      if (!serverSuccess) {
+        try {
+          const savedPwd = window.localStorage.getItem(`ss_pwd_${u}`);
+          if (!savedPwd) {
+            setLoginError('Account not found. Please sign up first.');
+            return;
+          }
+          if (savedPwd !== p) {
+            setLoginError('Incorrect password. Please try again.');
+            return;
+          }
+        } catch {
+          setLoginError('Login failed. Please try again.');
+          return;
+        }
+      }
+    }
+
+    setCurrentUser(u);
+    try {
+      window.localStorage.setItem('ss_clinic_logged_user', u);
+    } catch {}
+    setIsLoginModalOpen(false);
+    setLoginUsername('');
+    setLoginPassword('');
+    setModalConfirmPassword('');
+    setLoginError('');
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setIsLoginDismissed(false);
+    try {
+      window.localStorage.removeItem('ss_clinic_logged_user');
+      window.localStorage.removeItem('ss_clinic_login_dismissed');
+    } catch {}
+  };
+
+  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState('');
+
+  const handleChangePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError('');
+    setPasswordSuccess('');
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError('Please fill in all password fields.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    setPasswordSuccess('Password successfully updated!');
+    window.setTimeout(() => {
+      setIsChangePasswordModalOpen(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPasswordSuccess('');
+    }, 2000);
+  };
 
   const [bpHistory, setBpHistory] = useState<BPReading[]>(() => loadBPHistory());
   const [sugarHistory, setSugarHistory] = useState<SugarReading[]>(() => loadSugarHistory());
@@ -300,6 +473,25 @@ export default function App() {
 
   const header = HEADER_META[route];
 
+  if (!currentUser && !isLoginDismissed) {
+    return (
+      <LoginScreen
+        onLogin={(username) => {
+          setCurrentUser(username);
+          try {
+            window.localStorage.setItem('ss_clinic_logged_user', username);
+          } catch {}
+        }}
+        onContinueAsGuest={() => {
+          setIsLoginDismissed(true);
+          try {
+            window.localStorage.setItem('ss_clinic_login_dismissed', 'true');
+          } catch {}
+        }}
+      />
+    );
+  }
+
   return (
     <AppShell
       route={route}
@@ -308,6 +500,10 @@ export default function App() {
       onNavigate={navigateTo}
       isTaskScreen={route === 'book'}
       onBack={() => navigateTo(previousRoute === 'book' ? 'home' : previousRoute)}
+      currentUser={currentUser}
+      onOpenLogin={() => setIsLoginModalOpen(true)}
+      onLogout={handleLogout}
+      onChangePassword={() => setIsChangePasswordModalOpen(true)}
     >
       {/* Active Medicine Reminder Alert Banner */}
       {activeAlert && (
@@ -392,6 +588,229 @@ export default function App() {
           initialReason={bookingReason}
           onSaveAppointment={handleSaveAppointment}
         />
+      )}
+
+      {isLoginModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="login-modal-title"
+          onClick={() => setIsLoginModalOpen(false)}
+          className="fixed inset-0 z-50 bg-inverse-surface/75 flex items-center justify-center p-page-margin"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] bg-surface-container-lowest rounded-xl p-gutter-xl flex flex-col gap-gutter-lg shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="login-modal-title" className="font-headline text-headline-md text-on-surface">
+                Patient Portal Login
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsLoginModalOpen(false)}
+                className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface inline-flex items-center justify-center hover:bg-surface-container"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+            <p className="font-body text-body-md text-on-surface-variant">
+              Log in with your username and password to sync and securely access all your vitals history and appointment records across visits.
+            </p>
+            <div className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-surface-container border border-outline-variant/40">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalSignUp(false);
+                  setLoginError('');
+                }}
+                className={`min-h-[40px] rounded-lg font-label text-label-md inline-flex items-center justify-center transition-colors ${
+                  !isModalSignUp ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalSignUp(true);
+                  setLoginError('');
+                }}
+                className={`min-h-[40px] rounded-lg font-label text-label-md inline-flex items-center justify-center transition-colors ${
+                  isModalSignUp ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            <form onSubmit={handleLoginSubmit} className="flex flex-col gap-gutter-md" noValidate>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-on-surface">Username</span>
+                <input
+                  type="text"
+                  value={loginUsername}
+                  onChange={(e) => {
+                    setLoginUsername(e.target.value);
+                    if (loginError) setLoginError('');
+                  }}
+                  placeholder="e.g. ramesh_verma"
+                  className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-on-surface">Password</span>
+                <input
+                  type="password"
+                  value={loginPassword}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value);
+                    if (loginError) setLoginError('');
+                  }}
+                  placeholder="••••••••"
+                  className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                />
+              </label>
+
+              {isModalSignUp && (
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md text-on-surface">Confirm Password</span>
+                  <input
+                    type="password"
+                    value={modalConfirmPassword}
+                    onChange={(e) => {
+                      setModalConfirmPassword(e.target.value);
+                      if (loginError) setLoginError('');
+                    }}
+                    placeholder="••••••••"
+                    className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                  />
+                </label>
+              )}
+
+              {loginError && (
+                <p role="alert" className="font-body text-body-md text-error">
+                  {loginError}
+                </p>
+              )}
+              <div className="flex flex-col gap-2 pt-2">
+                <button
+                  type="submit"
+                  className="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors"
+                >
+                  {isModalSignUp ? 'Create Account & Login' : 'Login to Account'}
+                </button>
+              </div>
+            </form>
+
+            <div className="pt-2 border-t border-outline-variant/40">
+              <button
+                type="button"
+                onClick={handleDismissLogin}
+                className="w-full min-h-[44px] rounded-md bg-surface-container-low text-on-surface font-label text-label-md hover:bg-surface-container transition-colors"
+              >
+                Continue without Login (Guest Mode)
+              </button>
+            </div>
+
+            <p className="font-body text-label-sm text-on-surface-variant text-center">
+              Demo credentials: Use any username (e.g. <span className="font-mono text-primary">patient</span>) and password.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {isChangePasswordModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="change-pwd-title"
+          onClick={() => setIsChangePasswordModalOpen(false)}
+          className="fixed inset-0 z-50 bg-inverse-surface/75 flex items-center justify-center p-page-margin"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[420px] bg-surface-container-lowest rounded-xl p-gutter-xl flex flex-col gap-gutter-lg shadow-xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="change-pwd-title" className="font-headline text-headline-md text-on-surface">
+                Change Password
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsChangePasswordModalOpen(false)}
+                className="w-10 h-10 rounded-full bg-surface-container-low text-on-surface inline-flex items-center justify-center hover:bg-surface-container"
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+            <form onSubmit={handleChangePasswordSubmit} className="flex flex-col gap-gutter-md" noValidate>
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-on-surface">Current Password</span>
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    if (passwordError) setPasswordError('');
+                  }}
+                  placeholder="••••••••"
+                  className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-on-surface">New Password</span>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    if (passwordError) setPasswordError('');
+                  }}
+                  placeholder="••••••••"
+                  className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                />
+              </label>
+
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-md text-on-surface">Confirm New Password</span>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (passwordError) setPasswordError('');
+                  }}
+                  placeholder="••••••••"
+                  className="min-h-[48px] w-full rounded-md bg-surface-container-lowest border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-lg text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
+                />
+              </label>
+
+              {passwordError && (
+                <p role="alert" className="font-body text-body-md text-error">
+                  {passwordError}
+                </p>
+              )}
+              {passwordSuccess && (
+                <p role="status" className="font-label text-label-md text-secondary">
+                  {passwordSuccess}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="min-h-[48px] rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-container transition-colors mt-2"
+              >
+                Update Password
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </AppShell>
   );

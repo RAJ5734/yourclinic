@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { buildWhatsAppUrl, CLINIC_INFO } from '../data/clinicData';
 import type { AppRoute } from '../types/clinic';
 import { ClinicImage } from './ClinicImage';
@@ -23,6 +23,10 @@ interface AppShellProps {
   onNavigate: (route: AppRoute) => void;
   onBack?: () => void;
   isTaskScreen?: boolean;
+  currentUser?: string | null;
+  onOpenLogin?: () => void;
+  onLogout?: () => void;
+  onChangePassword?: () => void;
   children: ReactNode;
 }
 
@@ -33,8 +37,14 @@ export function AppShell({
   onNavigate,
   onBack,
   isTaskScreen = false,
+  currentUser,
+  onOpenLogin,
+  onLogout,
+  onChangePassword,
   children,
 }: AppShellProps) {
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
   return (
     <div className="min-h-screen w-full bg-surface text-on-surface lg:flex lg:justify-center">
       {/* Desktop Left Navigation Rail (expands gracefully on >= lg screens) */}
@@ -106,6 +116,49 @@ export function AppShell({
         </div>
 
         <div className="pt-6 border-t border-outline-variant/40 flex flex-col gap-3">
+          {currentUser && onLogout ? (
+            <div className="flex flex-col gap-2 bg-surface-container-low p-3 rounded-xl">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">
+                  account_circle
+                </span>
+                <span className="font-label text-label-md truncate">{currentUser}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {onChangePassword && (
+                  <button
+                    type="button"
+                    onClick={onChangePassword}
+                    className="min-h-[36px] px-2 rounded-md bg-surface-container-lowest text-primary font-label text-label-sm hover:bg-surface-container transition-colors inline-flex items-center justify-center gap-1"
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">lock</span>
+                    <span>Password</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="min-h-[36px] px-2 rounded-md bg-error-container/40 text-error font-label text-label-sm hover:bg-error-container transition-colors inline-flex items-center justify-center gap-1"
+                >
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+                  <span>Logout</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            onOpenLogin && (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-container transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  login
+                </span>
+                <span>Patient Portal Login</span>
+              </button>
+            )
+          )}
           <div className="text-body-md text-on-surface-variant">
             <p className="font-title text-title-md text-on-surface">{CLINIC_INFO.doctorShort}</p>
             <p className="font-body text-label-sm mt-0.5">{CLINIC_INFO.opdHours}</p>
@@ -165,15 +218,86 @@ export function AppShell({
                   </p>
                 </div>
               </div>
-              <a
-                href={CLINIC_INFO.phoneHref}
-                aria-label="Call SS Clinic"
-                className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-primary hover:bg-surface-container transition-colors duration-state-change shrink-0"
-              >
-                <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                  call
-                </span>
-              </a>
+              <div className="flex items-center gap-gutter-sm">
+                {currentUser && onLogout ? (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                      className="inline-flex items-center gap-1.5 bg-surface-container-low px-3 py-1.5 rounded-full border border-outline-variant/40 font-label text-label-sm text-on-surface hover:bg-surface-container transition-colors shadow-sm"
+                    >
+                      <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
+                        account_circle
+                      </span>
+                      <span className="truncate max-w-[90px]">{currentUser}</span>
+                      <span className="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">
+                        {isUserMenuOpen ? 'expand_less' : 'expand_more'}
+                      </span>
+                    </button>
+
+                    {isUserMenuOpen && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-20"
+                          onClick={() => setIsUserMenuOpen(false)}
+                        />
+                        <div className="absolute right-0 mt-2 w-48 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/40 py-1.5 z-30 flex flex-col">
+                          {onChangePassword && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsUserMenuOpen(false);
+                                onChangePassword();
+                              }}
+                              className="px-4 py-2.5 text-left font-label text-label-md text-on-surface hover:bg-surface-container-low flex items-center gap-2 transition-colors"
+                            >
+                              <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+                                lock
+                              </span>
+                              <span>Change Password</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsUserMenuOpen(false);
+                              onLogout();
+                            }}
+                            className="px-4 py-2.5 text-left font-label text-label-md text-error hover:bg-error-container/30 flex items-center gap-2 transition-colors"
+                          >
+                            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                              logout
+                            </span>
+                            <span>Logout</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  onOpenLogin && (
+                    <button
+                      type="button"
+                      onClick={onOpenLogin}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        login
+                      </span>
+                      <span>Login</span>
+                    </button>
+                  )
+                )}
+                <a
+                  href={CLINIC_INFO.phoneHref}
+                  aria-label="Call SS Clinic"
+                  className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-primary hover:bg-surface-container transition-colors duration-state-change shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                    call
+                  </span>
+                </a>
+              </div>
             </>
           )}
         </header>
