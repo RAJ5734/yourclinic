@@ -125,8 +125,9 @@ export default function App() {
       }
 
       let serverSuccess = false;
+      const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || (isNativePlatform() ? 'https://ss-clinic-care.onrender.com' : '');
       try {
-        const res = await fetch('/api/auth/signup', {
+        const res = await fetch(`${apiBase}/api/auth/signup`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
@@ -158,8 +159,9 @@ export default function App() {
       }
     } else {
       let serverSuccess = false;
+      const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || (isNativePlatform() ? 'https://ss-clinic-care.onrender.com' : '');
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch(`${apiBase}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
@@ -272,6 +274,52 @@ export default function App() {
     void syncNativeMedicineSchedules(medicines);
     void syncNativeAppointmentSchedules(appointments);
   }, [medicines, appointments, notificationPermission]);
+
+  // Fetch user data from MongoDB Atlas when logged in
+  useEffect(() => {
+    if (!currentUser) return;
+    const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || (isNativePlatform() ? 'https://ss-clinic-care.onrender.com' : '');
+    fetch(`${apiBase}/api/user/data?username=${encodeURIComponent(currentUser)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data) {
+          if (Array.isArray(data.bpHistory) && data.bpHistory.length > 0) {
+            setBpHistory(data.bpHistory);
+            saveBPHistory(data.bpHistory);
+          }
+          if (Array.isArray(data.sugarHistory) && data.sugarHistory.length > 0) {
+            setSugarHistory(data.sugarHistory);
+            saveSugarHistory(data.sugarHistory);
+          }
+          if (Array.isArray(data.medicines) && data.medicines.length > 0) {
+            setMedicines(data.medicines);
+            saveMedicines(data.medicines);
+          }
+          if (Array.isArray(data.appointments) && data.appointments.length > 0) {
+            setAppointments(data.appointments);
+            saveAppointments(data.appointments);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [currentUser]);
+
+  // Sync user data to MongoDB Atlas whenever vitals/reminders/appointments change
+  useEffect(() => {
+    if (!currentUser) return;
+    const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || (isNativePlatform() ? 'https://ss-clinic-care.onrender.com' : '');
+    const timer = window.setTimeout(() => {
+      void fetch(`${apiBase}/api/user/data`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: currentUser,
+          data: { bpHistory, sugarHistory, medicines, appointments },
+        }),
+      }).catch(() => {});
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [currentUser, bpHistory, sugarHistory, medicines, appointments]);
 
   // Check scheduled medicine & appointment reminders every 15 seconds while the app is open
   useEffect(() => {
