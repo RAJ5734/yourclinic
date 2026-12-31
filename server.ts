@@ -335,7 +335,7 @@ async function startServer() {
   const mongoUri = process.env.MONGODB_URI;
   if (mongoUri) {
     try {
-      await mongoose.connect(mongoUri);
+      await mongoose.connect(mongoUri, { dbName: 'yourclinic' });
       console.log('Connected to MongoDB Atlas successfully.');
     } catch (err) {
       console.error('Failed to connect to MongoDB Atlas, falling back to local file DB:', err);
