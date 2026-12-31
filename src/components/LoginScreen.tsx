@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CLINIC_INFO } from '../data/clinicData';
 import { ClinicImage } from './ClinicImage';
+import { isNativePlatform } from '../utils/notifications';
 
 interface LoginScreenProps {
   onLogin: (username: string) => void;
@@ -43,8 +44,9 @@ export function LoginScreen({ onLogin, onContinueAsGuest }: LoginScreenProps) {
       }
 
       // Try server API first
+      const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || (isNativePlatform() ? 'https://ss-clinic-care.onrender.com' : '');
       try {
-        const res = await fetch('/api/auth/signup', {
+        const res = await fetch(`${apiBase}/api/auth/signup`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
@@ -79,8 +81,9 @@ export function LoginScreen({ onLogin, onContinueAsGuest }: LoginScreenProps) {
       }
     } else {
       // Try server API first
+      const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || (isNativePlatform() ? 'https://ss-clinic-care.onrender.com' : '');
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch(`${apiBase}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
