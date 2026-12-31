@@ -345,6 +345,16 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json());
+  app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+    res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(200);
+      return;
+    }
+    next();
+  });
 
   // Server Authentication Endpoints
   app.post('/api/auth/signup', async (req, res) => {
