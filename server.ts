@@ -2,6 +2,20 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import mongoose from 'mongoose';
+
+const userSchema = new mongoose.Schema({
+  username: { type: String, required: true, unique: true, index: true },
+  password: { type: String, required: true },
+  data: {
+    bpHistory: { type: Array, default: [] },
+    sugarHistory: { type: Array, default: [] },
+    medicines: { type: Array, default: [] },
+    appointments: { type: Array, default: [] },
+  }
+});
+
+const UserModel = mongoose.models.User || mongoose.model('User', userSchema);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -318,12 +332,22 @@ async function fetchLatestVideos(): Promise<CacheState> {
 }
 
 async function startServer() {
+  const mongoUri = process.env.MONGODB_URI;
+  if (mongoUri) {
+    try {
+      await mongoose.connect(mongoUri);
+      console.log('Connected to MongoDB Atlas successfully.');
+    } catch (err) {
+      console.error('Failed to connect to MongoDB Atlas, falling back to local file DB:', err);
+    }
+  }
+
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json());
 
   // Server Authentication Endpoints
-  app.post('/api/auth/signup', (req, res) => {
+  app.post('/api/auth/signup', async (req, res) => {
     const { username, password } = req.body;
     const u = (username || '').trim();
     const p = (password || '').trim();
@@ -331,6 +355,27 @@ async function startServer() {
       res.status(400).json({ error: 'Username and password are required.' });
       return;
     }
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const existing = await UserModel.findOne({ username: u });
+        if (existing) {
+          res.status(409).json({ error: 'Username already exists. Please login.' });
+          return;
+        }
+        await UserModel.create({
+          username: u,
+          password: p,
+          data: { bpHistory: [], sugarHistory: [], medicines: [], appointments: [] }
+        });
+        res.json({ success: true, username: u });
+        return;
+      } catch {
+        res.status(500).json({ error: 'Signup failed.' });
+        return;
+      }
+    }
+
     const db = readServerDb();
     if (db[u]) {
       res.status(409).json({ error: 'Username already exists. Please login.' });
@@ -338,18 +383,13 @@ async function startServer() {
     }
     db[u] = {
       password: p,
-      data: {
-        bpHistory: [],
-        sugarHistory: [],
-        medicines: [],
-        appointments: []
-      }
+      data: { bpHistory: [], sugarHistory: [], medicines: [], appointments: [] }
     };
     writeServerDb(db);
     res.json({ success: true, username: u });
   });
 
-  app.post('/api/auth/login', (req, res) => {
+  app.post('/api/auth/login', async (req, res) => {
     const { username, password } = req.body;
     const u = (username || '').trim();
     const p = (password || '').trim();
@@ -357,6 +397,26 @@ async function startServer() {
       res.status(400).json({ error: 'Username and password are required.' });
       return;
     }
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const user = await UserModel.findOne({ username: u });
+        if (!user) {
+          res.status(401).json({ error: 'Account not found. Please sign up first.' });
+          return;
+        }
+        if (user.password !== p) {
+          res.status(401).json({ error: 'Invalid username or password.' });
+          return;
+        }
+        res.json({ success: true, username: u, data: user.data });
+        return;
+      } catch {
+        res.status(500).json({ error: 'Login failed.' });
+        return;
+      }
+    }
+
     const db = readServerDb();
     const user = db[u];
     if (!user) {
@@ -370,12 +430,28 @@ async function startServer() {
     res.json({ success: true, username: u, data: user.data });
   });
 
-  app.get('/api/user/data', (req, res) => {
+  app.get('/api/user/data', async (req, res) => {
     const username = String(req.query.username || '').trim();
     if (!username) {
       res.status(400).json({ error: 'Username is required.' });
       return;
     }
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const user = await UserModel.findOne({ username });
+        if (!user) {
+          res.json({ bpHistory: [], sugarHistory: [], medicines: [], appointments: [] });
+          return;
+        }
+        res.json(user.data);
+        return;
+      } catch {
+        res.json({ bpHistory: [], sugarHistory: [], medicines: [], appointments: [] });
+        return;
+      }
+    }
+
     const db = readServerDb();
     const user = db[username];
     if (!user) {
@@ -385,13 +461,39 @@ async function startServer() {
     res.json(user.data);
   });
 
-  app.post('/api/user/data', (req, res) => {
+  app.post('/api/user/data', async (req, res) => {
     const { username, data } = req.body;
     const u = (username || '').trim();
     if (!u || !data) {
       res.status(400).json({ error: 'Username and data are required.' });
       return;
     }
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        let user = await UserModel.findOne({ username: u });
+        if (!user) {
+          user = await UserModel.create({
+            username: u,
+            password: 'default',
+            data: { bpHistory: [], sugarHistory: [], medicines: [], appointments: [] }
+          });
+        }
+        user.data = {
+          bpHistory: data.bpHistory || user.data.bpHistory,
+          sugarHistory: data.sugarHistory || user.data.sugarHistory,
+          medicines: data.medicines || user.data.medicines,
+          appointments: data.appointments || user.data.appointments,
+        };
+        await user.save();
+        res.json({ success: true });
+        return;
+      } catch {
+        res.status(500).json({ error: 'Failed to save user data.' });
+        return;
+      }
+    }
+
     const db = readServerDb();
     if (!db[u]) {
       db[u] = {

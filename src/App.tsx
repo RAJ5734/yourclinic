@@ -131,12 +131,15 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          serverSuccess = true;
-        } else if (res.status === 409) {
-          setLoginError(data.error || 'Username already exists. Please login.');
-          return;
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          if (res.ok && data.success) {
+            serverSuccess = true;
+          } else if (res.status === 409) {
+            setLoginError(data.error || 'Username already exists. Please login.');
+            return;
+          }
         }
       } catch {}
 
@@ -161,12 +164,15 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          serverSuccess = true;
-        } else if (res.status === 401) {
-          setLoginError(data.error || 'Account not found or incorrect password. Please sign up first.');
-          return;
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          if (res.ok && data.success) {
+            serverSuccess = true;
+          } else if (res.status === 401) {
+            setLoginError(data.error || 'Account not found or incorrect password. Please sign up first.');
+            return;
+          }
         }
       } catch {}
 

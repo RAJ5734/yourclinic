@@ -49,15 +49,18 @@ export function LoginScreen({ onLogin, onContinueAsGuest }: LoginScreenProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          setSuccess('Account created successfully! Logging you in...');
-          window.setTimeout(() => onLogin(u), 1000);
-          return;
-        }
-        if (res.status === 409) {
-          setError(data.error || 'Username already exists. Please login.');
-          return;
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          if (res.ok && data.success) {
+            setSuccess('Account created successfully! Logging you in...');
+            window.setTimeout(() => onLogin(u), 1000);
+            return;
+          }
+          if (res.status === 409) {
+            setError(data.error || 'Username already exists. Please login.');
+            return;
+          }
         }
       } catch {}
 
@@ -82,14 +85,17 @@ export function LoginScreen({ onLogin, onContinueAsGuest }: LoginScreenProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          onLogin(u);
-          return;
-        }
-        if (res.status === 401) {
-          setError(data.error || 'Account not found or incorrect password. Please sign up first.');
-          return;
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await res.json();
+          if (res.ok && data.success) {
+            onLogin(u);
+            return;
+          }
+          if (res.status === 401) {
+            setError(data.error || 'Account not found or incorrect password. Please sign up first.');
+            return;
+          }
         }
       } catch {}
 
