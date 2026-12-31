@@ -370,7 +370,8 @@ async function startServer() {
         });
         res.json({ success: true, username: u });
         return;
-      } catch {
+      } catch (err) {
+        console.error('Signup error:', err);
         res.status(500).json({ error: 'Signup failed.' });
         return;
       }
@@ -411,7 +412,8 @@ async function startServer() {
         }
         res.json({ success: true, username: u, data: user.data });
         return;
-      } catch {
+      } catch (err) {
+        console.error('Login error:', err);
         res.status(500).json({ error: 'Login failed.' });
         return;
       }
