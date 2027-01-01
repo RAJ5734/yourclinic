@@ -21,6 +21,7 @@ interface RemindersScreenProps {
   onResetDay: () => void;
   onAddAppointment: (appointment: AppointmentItem) => void;
   onDeleteAppointment: (id: string) => void;
+  onRescheduleAppointment: (id: string) => void;
 }
 
 function getPeriodIcon(period: MedicineReminder['period'], taken: boolean) {
@@ -60,6 +61,7 @@ export function RemindersScreen({
   onResetDay,
   onAddAppointment,
   onDeleteAppointment,
+  onRescheduleAppointment,
 }: RemindersScreenProps) {
   const [activeTab, setActiveTab] = useState<RemindersTab>('medicines');
   const [medName, setMedName] = useState('');
@@ -495,19 +497,52 @@ export function RemindersScreen({
                     </div>
 
                     <footer>
-                      <a
-                        href={buildWhatsAppUrl(
-                          `Namaste SS Clinic, I would like to reschedule my ${appt.title} appointment currently scheduled for ${appt.dateTimeLabel}.`,
-                        )}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-whatsapp text-on-whatsapp font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change"
-                      >
-                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                          chat
-                        </span>
-                        <span>Reschedule on WhatsApp</span>
-                      </a>
+                      {(() => {
+                        const todayKey = new Date().toISOString().split('T')[0];
+                        const isPast = appt.appointmentDate && appt.appointmentDate < todayKey;
+                        if (isPast) {
+                          return (
+                            <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/30">
+                              <p className="font-label text-label-sm text-error font-medium">
+                                Past appointment date. Please mark as Done or Reschedule.
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteAppointment(appt.id)}
+                                  className="min-h-[44px] rounded-md bg-error text-on-error font-label text-label-md hover:bg-error/90 transition-colors inline-flex items-center justify-center gap-1 shadow-sm"
+                                >
+                                  <span className="material-symbols-outlined text-[18px]">done</span>
+                                  <span>Done</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onRescheduleAppointment(appt.id)}
+                                  className="min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-container transition-colors inline-flex items-center justify-center gap-1 shadow-sm"
+                                >
+                                  <span className="material-symbols-outlined text-[18px]">event_repeat</span>
+                                  <span>Reschedule</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        }
+                        return (
+                          <a
+                            href={buildWhatsAppUrl(
+                              `Namaste SS Clinic, I would like to reschedule my ${appt.title} appointment currently scheduled for ${appt.dateTimeLabel}.`,
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[48px] px-gutter-lg py-gutter-md rounded-md bg-whatsapp text-on-whatsapp font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change"
+                          >
+                            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                              chat
+                            </span>
+                            <span>Reschedule on WhatsApp</span>
+                          </a>
+                        );
+                      })()}
                     </footer>
                   </article>
                 ))}

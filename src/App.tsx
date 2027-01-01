@@ -521,6 +521,31 @@ export default function App() {
     });
   };
 
+  const handleRescheduleAppointment = (id: string) => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const todayFormatted = new Date().toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+    setAppointments((prev) => {
+      const updated = prev.map((appt) => {
+        if (appt.id === id) {
+          const slot = appt.dateTimeLabel.includes('Evening') ? 'Evening OPD (5:00 PM – 7:00 PM)' : 'Morning OPD (9:00 AM – 11:00 AM)';
+          return {
+            ...appt,
+            appointmentDate: todayStr,
+            dateTimeLabel: `${todayFormatted} • ${slot}`,
+            badge: 'Rescheduled',
+          };
+        }
+        return appt;
+      });
+      saveAppointments(updated);
+      return updated;
+    });
+  };
+
   const nextMedicine = useMemo(() => {
     return medicines.find((m) => !m.taken) || null;
   }, [medicines]);
@@ -632,6 +657,7 @@ export default function App() {
           onResetDay={handleResetMedicinesDay}
           onAddAppointment={handleSaveAppointment}
           onDeleteAppointment={handleDeleteAppointment}
+          onRescheduleAppointment={handleRescheduleAppointment}
         />
       )}
 
