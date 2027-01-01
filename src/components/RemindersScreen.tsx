@@ -21,7 +21,7 @@ interface RemindersScreenProps {
   onResetDay: () => void;
   onAddAppointment: (appointment: AppointmentItem) => void;
   onDeleteAppointment: (id: string) => void;
-  onRescheduleAppointment: (id: string) => void;
+  onRescheduleAppointment: (id: string, newDate: string, newSlot: string) => void;
 }
 
 function getPeriodIcon(period: MedicineReminder['period'], taken: boolean) {
@@ -78,6 +78,10 @@ export function RemindersScreen({
   const [apptError, setApptError] = useState('');
   const [apptSuccess, setApptSuccess] = useState('');
   const apptSuccessTimerRef = useRef<number | null>(null);
+
+  const [reschedulingApptId, setReschedulingApptId] = useState<string | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [rescheduleSlot, setRescheduleSlot] = useState('Morning OPD (9:00 AM – 11:00 AM)');
 
   useEffect(() => {
     return () => {
@@ -500,7 +504,56 @@ export function RemindersScreen({
                       {(() => {
                         const todayKey = new Date().toISOString().split('T')[0];
                         const isPast = appt.appointmentDate && appt.appointmentDate < todayKey;
+                        const isRescheduling = reschedulingApptId === appt.id;
+
                         if (isPast) {
+                          if (isRescheduling) {
+                            return (
+                              <div className="flex flex-col gap-3 pt-3 border-t border-outline-variant/30">
+                                <p className="font-title text-title-sm text-on-surface">Reschedule Appointment</p>
+                                <label className="flex flex-col gap-1">
+                                  <span className="font-label text-label-xs text-on-surface-variant">New Date</span>
+                                  <input
+                                    type="date"
+                                    value={rescheduleDate}
+                                    onChange={(e) => setRescheduleDate(e.target.value)}
+                                    className="min-h-[40px] w-full rounded-md bg-surface-container-low border border-outline-variant px-3 py-1 font-body text-body-md text-on-surface outline-none tabular-nums"
+                                  />
+                                </label>
+                                <label className="flex flex-col gap-1">
+                                  <span className="font-label text-label-xs text-on-surface-variant">New Slot</span>
+                                  <select
+                                    value={rescheduleSlot}
+                                    onChange={(e) => setRescheduleSlot(e.target.value)}
+                                    className="min-h-[40px] w-full rounded-md bg-surface-container-low border border-outline-variant px-2 py-1 font-body text-body-sm text-on-surface outline-none"
+                                  >
+                                    <option value="Morning OPD (9:00 AM – 11:00 AM)">Morning OPD (9:00 AM – 11:00 AM)</option>
+                                    <option value="Evening OPD (5:00 PM – 7:00 PM)">Evening OPD (5:00 PM – 7:00 PM)</option>
+                                  </select>
+                                </label>
+                                <div className="grid grid-cols-2 gap-2 mt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setReschedulingApptId(null)}
+                                    className="min-h-[40px] rounded-md bg-surface-container text-on-surface font-label text-label-sm hover:bg-surface-container-low transition-colors"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      onRescheduleAppointment(appt.id, rescheduleDate, rescheduleSlot);
+                                      setReschedulingApptId(null);
+                                    }}
+                                    className="min-h-[40px] rounded-md bg-primary text-on-primary font-label text-label-sm hover:bg-primary-container transition-colors shadow-sm"
+                                  >
+                                    Confirm
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          }
+
                           return (
                             <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/30">
                               <p className="font-label text-label-sm text-error font-medium">
@@ -517,7 +570,10 @@ export function RemindersScreen({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => onRescheduleAppointment(appt.id)}
+                                  onClick={() => {
+                                    setReschedulingApptId(appt.id);
+                                    setRescheduleDate(todayKey);
+                                  }}
                                   className="min-h-[44px] rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-container transition-colors inline-flex items-center justify-center gap-1 shadow-sm"
                                 >
                                   <span className="material-symbols-outlined text-[18px]">event_repeat</span>

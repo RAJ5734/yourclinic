@@ -521,21 +521,27 @@ export default function App() {
     });
   };
 
-  const handleRescheduleAppointment = (id: string) => {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const todayFormatted = new Date().toLocaleDateString('en-IN', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    });
+  const handleRescheduleAppointment = (id: string, newDate: string, newSlot: string) => {
+    const parsedDate = new Date(newDate);
+    const dateFormatted = Number.isNaN(parsedDate.getTime())
+      ? newDate
+      : parsedDate.toLocaleDateString('en-IN', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        });
+    const dateTimeLabel = `${dateFormatted} • ${newSlot}`;
+    const isEvening = newSlot.toLowerCase().includes('evening') || newSlot.toLowerCase().includes('5:00');
+    const shift = isEvening ? 'evening' : 'morning';
+
     setAppointments((prev) => {
       const updated = prev.map((appt) => {
         if (appt.id === id) {
-          const slot = appt.dateTimeLabel.includes('Evening') ? 'Evening OPD (5:00 PM – 7:00 PM)' : 'Morning OPD (9:00 AM – 11:00 AM)';
           return {
             ...appt,
-            appointmentDate: todayStr,
-            dateTimeLabel: `${todayFormatted} • ${slot}`,
+            appointmentDate: newDate,
+            dateTimeLabel,
+            shift,
             badge: 'Rescheduled',
           };
         }
